@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROS 2 Action 실습 가이드 | Humble & Jazzy</title>
+<style>
+:root{--bg:#f4f7fb;--ink:#17253c;--muted:#52647c;--accent:#1765d1;--line:#dce5f0;--nav:#0e2039}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);font:16px/1.75 system-ui,"Noto Sans KR",sans-serif;color:var(--ink)}
+header{background:linear-gradient(125deg,#0e2039,#1c4e87);color:white;padding:62px max(24px,calc((100vw - 1050px)/2)) 54px}
+header h1{font-size:clamp(30px,4vw,48px);line-height:1.3;margin:12px 0}header p{max-width:780px;color:#d9e9ff}
+.tag{display:inline-block;background:#ffffff22;border:1px solid #ffffff55;border-radius:99px;padding:3px 12px;font-size:13px}
+.layout{max-width:1160px;margin:auto;display:grid;grid-template-columns:230px 1fr;gap:30px;padding:30px 22px}
+aside{position:sticky;top:20px;align-self:start;background:white;border:1px solid var(--line);border-radius:14px;padding:18px}
+aside a{display:block;color:#355477;text-decoration:none;padding:7px 4px;font-size:14px}aside a:hover{color:var(--accent)}
+main{min-width:0}section{background:white;border:1px solid var(--line);border-radius:16px;padding:28px;margin-bottom:24px;box-shadow:0 3px 12px #0d2b4b08}
+h2{font-size:25px;margin:0 0 16px}h3{font-size:19px;margin:25px 0 10px}p{margin:10px 0}a{color:#1765d1}small,.muted{color:var(--muted)}
+.notice{background:#eef5ff;border-left:4px solid #3175ce;padding:14px 18px;border-radius:7px;margin:18px 0}
+.warn{background:#fff7e8;border-left:4px solid #e9a233;padding:14px 18px;border-radius:7px;margin:18px 0}
+.step{display:inline-block;color:#1765d1;font-size:13px;font-weight:800;letter-spacing:.08em}
+pre{margin:0;overflow:auto;background:#101d30;color:#e3efff;padding:19px 17px;border-radius:0 0 10px 10px;font-size:13px;line-height:1.65}
+.codebar{display:flex;align-items:center;justify-content:space-between;background:#263b56;color:white;border-radius:10px 10px 0 0;padding:8px 13px;font-size:13px}
+button{cursor:pointer;border:0;border-radius:7px;background:#dfeaff;color:#114c9b;padding:7px 12px;font-weight:700}button:hover{background:#bdd7ff}
+.code{margin:13px 0 19px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.mini{border:1px solid var(--line);padding:16px;border-radius:11px;background:#fbfdff}
+.mini strong{display:block;color:#1458b6;font-size:19px}.diagram{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin:20px 0}.node{flex:1;min-width:145px;text-align:center;background:#eaf2ff;border:2px solid #9ec2f5;border-radius:13px;padding:14px 10px}.arrow{align-self:center;font-size:25px;color:#1765d1}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#edf3fb}
+details{border:1px solid var(--line);border-radius:9px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700}
+.check label{display:block;padding:8px 0;border-bottom:1px solid #edf1f5}.check input{margin-right:9px}
+footer{text-align:center;padding:25px;color:#607086}
+@media(max-width:800px){.layout{display:block;padding:15px}aside{position:static;margin-bottom:18px}aside a{display:inline-block;margin-right:10px}section{padding:20px}.cards{grid-template-columns:1fr}.arrow{display:none}}
+</style></head><body>
+<header><span class="tag">초보자를 위한 실습 교재 · ROS 2 Humble / Jazzy · C++</span><h1>ROS 2 Action을<br>직접 실행하며 이해하기</h1>
+<p>로봇에게 “1부터 5까지 1초마다 세어라”라고 명령한다. 로봇이 진행 상황을 알려주고 마지막 결과를 돌려주는 과정을 GitHub 프로젝트로 직접 체험한다.</p>
+<p><a style="color:#fff;font-weight:700" href="https://github.com/seejokim1/ros2_common_project" target="_blank" rel="noopener">↗ 실습 GitHub 저장소 열기</a></p></header>
+<div class="layout"><aside><strong>학습 목차</strong>
+<a href="#intro">01. Action이란?</a><a href="#structure">02. 프로젝트 구성</a><a href="#prepare">03. 환경 준비</a><a href="#clone">04. 내려받기</a><a href="#build">05. 빌드</a><a href="#run">06. 서버·클라이언트 실행</a><a href="#observe">07. 출력 해석</a><a href="#code">08. 소스 코드 이해</a><a href="#cli">09. CLI 추가 실습</a><a href="#trouble">10. 오류 해결</a><a href="#quiz">11. 이해도 확인</a><a href="#finish">12. 학습 점검</a></aside>
+<main>
+<section id="intro"><span class="step">STEP 01 · 개념</span><h2>Action이란 무엇인가?</h2>
+<p>ROS 2의 <b>Action(액션)</b>은 시간이 걸리는 작업을 요청하고, 진행 상황을 중간중간 확인하며, 작업이 끝났을 때 최종 결과를 받는 통신 방식이다. 예를 들어 로봇 팔 이동, 목표 지점까지 주행, 물체 집기 등에 적합하다.</p>
+<div class="cards"><div class="mini"><strong>Topic</strong>계속 정보를 발행한다.<br><small>예: 센서 거리</small></div><div class="mini"><strong>Service</strong>요청에 응답한다.<br><small>예: 상태 조회</small></div><div class="mini"><strong>Action</strong>목표·진행 상황·결과를 다룬다.<br><small>예: 목표 위치 이동</small></div></div>
+<div class="diagram"><div class="node"><b>Client</b><br>작업 요청자<br><small>“5까지 세어라”</small></div><div class="arrow">→</div><div class="node"><b>Action Server</b><br>작업 수행자<br><small>1, 2, 3, 4, 5</small></div><div class="arrow">↔</div><div class="node"><b>Feedback / Result</b><br>중간 보고 / 완료 보고</div></div>
+<p><b>Goal</b>은 수행할 목표, <b>Feedback</b>은 진행 중 보고, <b>Result</b>는 최종 결과다. Action은 목표 취소 기능도 제공한다.</p>
+</section>
+<section id="structure"><span class="step">STEP 02 · 파일 구성</span><h2>GitHub 프로젝트는 무엇으로 이루어졌나?</h2>
+<p>실제 저장소 <a href="https://github.com/seejokim1/ros2_common_project" target="_blank">seejokim1/ros2_common_project</a>의 구조를 기준으로 설명한다.</p>
+<div class="code"><div class="codebar">저장소 디렉터리 구조 <button onclick="copyCode(this)">복사</button></div><pre>ros2_common_project/
+├── README.md
+├── my_robot_interfaces/
+│   ├── action/CountUntil.action
+│   ├── CMakeLists.txt
+│   └── package.xml
+└── my_robot_action/
+    ├── src/count_until_server.cpp
+    ├── src/count_until_client.cpp
+    ├── CMakeLists.txt
+    └── package.xml</pre></div>
+<table><tr><th>파일</th><th>역할</th></tr>
+<tr><td><a href="https://github.com/seejokim1/ros2_common_project/blob/main/my_robot_interfaces/action/CountUntil.action" target="_blank">CountUntil.action</a></td><td>목표·결과·중간 보고의 자료 형식을 약속한다.</td></tr>
+<tr><td><a href="https://github.com/seejokim1/ros2_common_project/blob/main/my_robot_action/src/count_until_server.cpp" target="_blank">count_until_server.cpp</a></td><td>숫자를 세고 중간 보고와 최종 결과를 보낸다.</td></tr>
+<tr><td><a href="https://github.com/seejokim1/ros2_common_project/blob/main/my_robot_action/src/count_until_client.cpp" target="_blank">count_until_client.cpp</a></td><td>5까지 세라는 목표를 전송하고 보고를 수신한다.</td></tr>
+<tr><td>CMakeLists.txt</td><td>컴파일·설치할 대상을 정의한다.</td></tr><tr><td>package.xml</td><td>패키지 이름과 의존성을 선언한다.</td></tr></table>
+</section>
+<section id="prepare"><span class="step">STEP 03 · 준비</span><h2>Ubuntu와 ROS 2 환경 확인</h2>
+<p>Ubuntu 22.04에서는 일반적으로 ROS 2 <b>Humble</b>, Ubuntu 24.04에서는 <b>Jazzy</b>를 사용한다. 이 문서는 해당 ROS 2 배포판이 이미 설치되어 있다고 가정한다.</p>
+<div class="code"><div class="codebar">터미널 1: ROS 2 환경 불러오기 <button onclick="copyCode(this)">복사</button></div><pre>source /opt/ros/$ROS_DISTRO/setup.bash
+echo $ROS_DISTRO
+ros2 --help</pre></div>
+<div class="warn"><b>주의:</b> 새 터미널에서 <code>$ROS_DISTRO</code>가 비어 있다면 위 첫 명령은 작동하지 않을 수 있다. 이때 아래에서 자기 환경에 맞는 <b>한 줄만</b> 실행한다.</div>
+<div class="code"><div class="codebar">Ubuntu 22.04 + Humble <button onclick="copyCode(this)">복사</button></div><pre>source /opt/ros/humble/setup.bash</pre></div>
+<div class="code"><div class="codebar">Ubuntu 24.04 + Jazzy <button onclick="copyCode(this)">복사</button></div><pre>source /opt/ros/jazzy/setup.bash</pre></div>
+<div class="code"><div class="codebar">필수 개발 도구 설치 (Ubuntu) <button onclick="copyCode(this)">복사</button></div><pre>sudo apt update
+sudo apt install -y git python3-colcon-common-extensions python3-rosdep
+sudo rosdep init  # 이미 초기화했다면 이 줄의 오류는 무시
+rosdep update</pre></div>
+<p>ROS 2 설치 자체가 없다면 먼저 해당 배포판의 공식 설치 지침을 따른다: <a href="https://docs.ros.org/en/humble/Installation.html" target="_blank">Humble</a> / <a href="https://docs.ros.org/en/jazzy/Installation.html" target="_blank">Jazzy</a>.</p>
+</section>
+<section id="clone"><span class="step">STEP 04 · 내려받기</span><h2>GitHub 코드를 워크스페이스로 가져오기</h2>
+<p><b>워크스페이스</b>는 ROS 2 패키지를 모아 빌드하는 작업 공간이다. <code>src</code> 아래에 GitHub 저장소를 복제한다.</p>
+<div class="code"><div class="codebar">복사해서 순서대로 실행 <button onclick="copyCode(this)">복사</button></div><pre>mkdir -p ~/ros2_common_ws/src
+cd ~/ros2_common_ws/src
+git clone https://github.com/seejokim1/ros2_common_project.git
+cd ~/ros2_common_ws
+ls src/ros2_common_project</pre></div>
+<p>마지막 명령에서 <code>README.md</code>, <code>my_robot_action</code>, <code>my_robot_interfaces</code>가 보이면 다운로드가 성공한 것이다.</p>
+<div class="notice">이미 같은 폴더를 내려받았다면 <code>git clone</code>을 반복하지 말고 <code>cd ~/ros2_common_ws/src/ros2_common_project && git pull</code>을 사용한다. 단, 로컬 수정 사항이 있으면 먼저 확인한다.</div>
+</section>
+<section id="build"><span class="step">STEP 05 · 빌드</span><h2>패키지를 컴파일한다</h2>
+<div class="code"><div class="codebar">워크스페이스에서 실행 <button onclick="copyCode(this)">복사</button></div><pre>cd ~/ros2_common_ws
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install
+source install/setup.bash
+ros2 pkg list | grep my_robot
+ros2 interface show my_robot_interfaces/action/CountUntil</pre></div>
+<p><code>colcon build</code>는 <code>CMakeLists.txt</code>와 <code>package.xml</code>을 참고하여 인터페이스 생성과 C++ 컴파일을 수행한다. <code>source install/setup.bash</code>는 새로 빌드한 패키지를 현재 터미널에서 찾을 수 있도록 경로를 추가한다.</p>
+</section>
+<section id="run"><span class="step">STEP 06 · 실행</span><h2>터미널 두 개로 서버와 클라이언트 실행</h2>
+<p><b>터미널 1</b>은 서버를 실행하고 그대로 켜 둔다. 서버는 목표를 기다린다.</p>
+<div class="code"><div class="codebar">터미널 1 — 서버 <button onclick="copyCode(this)">복사</button></div><pre>source ~/ros2_common_ws/install/setup.bash
+ros2 run my_robot_action count_until_server</pre></div>
+<p><b>새 터미널 2</b>를 열고 아래를 실행한다. 클라이언트가 목표를 보낸다.</p>
+<div class="code"><div class="codebar">터미널 2 — 클라이언트 <button onclick="copyCode(this)">복사</button></div><pre>source ~/ros2_common_ws/install/setup.bash
+ros2 run my_robot_action count_until_client</pre></div>
+<div class="notice">같은 ROS 2 배포판이 설치된 터미널을 사용한다. 실행 중인 서버를 종료하려면 터미널 1에서 <code>Ctrl+C</code>를 누른다.</div>
+</section>
+<section id="observe"><span class="step">STEP 07 · 결과 관찰</span><h2>왜 1, 2, 3, 4, 5가 나타나는가?</h2>
+<div class="code"><div class="codebar">예상되는 핵심 로그 (실제 시간·로그 접두어는 다를 수 있음) <button onclick="copyCode(this)">복사</button></div><pre>[server] Count: 1
+[client] Feedback: 1
+[server] Count: 2
+[client] Feedback: 2
+...
+[server] Count: 5
+[client] Feedback: 5
+[client] Result: 5</pre></div>
+<p>클라이언트가 <code>target_number = 5</code>, <code>period = 1.0</code>을 요청한다. 서버는 매번 1초 기다린 뒤 숫자를 증가시키고 <b>Feedback</b>을 보낸다. 5까지 완료하면 <b>Result</b>에 5를 넣어 전송한다. 약 5초가 소요되지만 시스템 상태에 따라 조금 달라질 수 있다.</p>
+</section>
+<section id="code"><span class="step">STEP 08 · 코드 읽기</span><h2>핵심 코드가 의미하는 것</h2>
+<h3>① Action 인터페이스: 세 영역의 약속</h3>
+<div class="code"><div class="codebar">my_robot_interfaces/action/CountUntil.action — 실제 코드 <button onclick="copyCode(this)">복사</button></div><pre>int32 target_number
+float32 period
+---
+int32 reached_number
+---
+int32 current_number</pre></div>
+<p>첫 영역은 <b>Goal</b>(목표 숫자와 간격), 둘째는 <b>Result</b>(최종 도달 숫자), 셋째는 <b>Feedback</b>(현재 숫자)다. <code>---</code>는 영역을 구분한다.</p>
+<h3>② 클라이언트: 목표를 보낸다</h3>
+<div class="code"><div class="codebar">count_until_client.cpp 중 핵심 구문 <button onclick="copyCode(this)">복사</button></div><pre>CountUntil::Goal goal;
+goal.target_number = 5;
+goal.period = 1.0f;
+client_->async_send_goal(goal, options);</pre></div>
+<p><code>async_send_goal</code>은 비동기 목표 요청이다. 응답을 기다리는 동안 ROS 2가 콜백을 처리할 수 있다. 클라이언트의 <code>feedback_callback</code>은 중간 숫자를 출력하고, <code>result_callback</code>은 완료 결과를 출력한다.</p>
+<h3>③ 서버: 목표를 검사하고 실행한다</h3>
+<div class="code"><div class="codebar">count_until_server.cpp 중 핵심 구문 <button onclick="copyCode(this)">복사</button></div><pre>if (goal->target_number < 0 || goal->period <= 0.0f)
+  return rclcpp_action::GoalResponse::REJECT;
+return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;</pre></div>
+<p>서버는 음수 목표나 0 이하의 시간 간격을 거절한다. 유효한 목표를 받으면 별도 스레드에서 반복 작업을 실행한다.</p>
+<div class="code"><div class="codebar">서버의 반복 수행 부분 (핵심 발췌) <button onclick="copyCode(this)">복사</button></div><pre>std::this_thread::sleep_for(
+    std::chrono::duration<double>(goal->period));
+feedback->current_number = i;
+goal_handle->publish_feedback(feedback);
+// 반복문 종료 후
+result->reached_number = goal->target_number;
+goal_handle->succeed(result);</pre></div>
+<p>서버는 취소 요청을 확인하는 코드도 갖고 있다. 다만 현재 예제 클라이언트에는 취소 명령을 보내는 기능이 없다. 취소 동작을 보려면 별도의 클라이언트 코드 또는 CLI를 사용해야 한다.</p>
+<p><a href="https://github.com/seejokim1/ros2_common_project/tree/main/my_robot_action/src" target="_blank">↗ 실제 C++ 전체 소스 보기</a></p>
+</section>
+<section id="cli"><span class="step">STEP 09 · 확장 실습</span><h2>클라이언트 프로그램 없이 CLI로 목표 보내기</h2>
+<p>서버를 실행한 상태에서 <b>새 터미널</b>을 연다. 다음 명령은 3까지 0.5초 간격으로 세도록 요청한다.</p>
+<div class="code"><div class="codebar">Action 목록·정보 확인 <button onclick="copyCode(this)">복사</button></div><pre>source ~/ros2_common_ws/install/setup.bash
+ros2 action list
+ros2 action info /count_until
+ros2 interface show my_robot_interfaces/action/CountUntil</pre></div>
+<div class="code"><div class="codebar">새로운 목표 보내기 <button onclick="copyCode(this)">복사</button></div><pre>ros2 action send_goal --feedback /count_until my_robot_interfaces/action/CountUntil "{target_number: 3, period: 0.5}"</pre></div>
+<p><code>--feedback</code> 옵션을 통해 중간 숫자를 터미널에서 관찰할 수 있다. 이 방법은 C++ 클라이언트 없이도 서버를 시험하는 데 유용하다.</p>
+</section>
+<section id="trouble"><span class="step">STEP 10 · 문제 해결</span><h2>자주 발생하는 오류</h2>
+<details><summary>ros2: command not found</summary><p>ROS 2가 설치되어 있는지 확인하고 <code>source /opt/ros/humble/setup.bash</code> 또는 <code>source /opt/ros/jazzy/setup.bash</code>를 실행한다.</p></details>
+<details><summary>Package 'my_robot_action' not found</summary><p><code>cd ~/ros2_common_ws && colcon build --symlink-install</code> 후 <code>source ~/ros2_common_ws/install/setup.bash</code>를 실행한다. 빌드 오류가 있었다면 먼저 해결한다.</p></details>
+<details><summary>Action server unavailable</summary><p>터미널 1에서 서버가 실행 중인지 확인한다. 두 터미널의 <code>ROS_DOMAIN_ID</code>가 일치해야 하며, 서로 다른 ROS 배포판을 혼용하지 않는다.</p></details>
+<details><summary>git clone: destination path already exists</summary><p>이미 복제된 폴더가 있다. <code>cd ~/ros2_common_ws/src/ros2_common_project && git pull</code>로 업데이트한다. 수정 사항이 있다면 충돌 여부를 확인한다.</p></details>
+<details><summary>rosdep: command not found / initialization error</summary><p><code>sudo apt install python3-rosdep</code>를 확인한다. <code>sudo rosdep init</code>에서 이미 초기화되었다고 나오면 <code>rosdep update</code>만 실행한다.</p></details>
+</section>
+<section id="quiz"><span class="step">STEP 11 · 이해도 확인</span><h2>간단한 확인 문제</h2>
+<details><summary>Q1. Action에서 Goal, Feedback, Result의 차이는?</summary><p>Goal은 수행 목표, Feedback은 작업 도중 전달되는 진행 상태, Result는 완료 후 최종 결과다.</p></details>
+<details><summary>Q2. 왜 두 개의 터미널을 사용하는가?</summary><p>서버는 목표를 계속 기다리는 실행 프로세스이므로, 별도 터미널에서 클라이언트를 실행해 요청을 보낸다.</p></details>
+<details><summary>Q3. 숫자 5를 10으로 바꾸려면?</summary><p>클라이언트 소스의 <code>goal.target_number = 5;</code>를 10으로 변경하고 재빌드하거나, CLI 명령의 <code>target_number</code>를 10으로 지정한다.</p></details>
+<details><summary>Q4. Action과 Service는 무엇이 다른가?</summary><p>Action은 오래 걸리는 목표 작업에 대해 진행 상황 피드백과 취소 기능을 제공한다. Service는 일반적인 요청·응답 상호작용에 적합하다.</p></details>
+</section>
+<section id="finish"><span class="step">STEP 12 · 학습 완료</span><h2>실습 체크리스트</h2>
+<div class="check"><label><input type="checkbox"> GitHub 저장소에서 소스 파일을 확인했다.</label><label><input type="checkbox"> ROS 2 환경을 불러왔다.</label><label><input type="checkbox"> GitHub 저장소를 clone했다.</label><label><input type="checkbox"> colcon 빌드에 성공했다.</label><label><input type="checkbox"> 서버와 클라이언트를 실행했다.</label><label><input type="checkbox"> Feedback 1~5와 Result 5를 관찰했다.</label><label><input type="checkbox"> CLI로 목표 3을 보내 보았다.</label></div>
+<p class="notice">다음 학습 주제: <b>Action 취소(Cancel)</b>, 로봇 이동 목표 보내기, RViz·Gazebo와 연결하기.</p>
+<p><a href="https://github.com/seejokim1/ros2_common_project" target="_blank"><b>↗ ROS 2 Common Project GitHub 저장소로 돌아가기</b></a></p>
+<p class="muted">이 HTML 문서는 로컬에서 인터넷 없이 열 수 있다. 단, GitHub 링크와 실제 ROS 2 실습은 네트워크 및 Ubuntu 환경이 필요하다. 소스 코드 설명은 2026-11-28에 확인한 저장소의 main 브랜치를 기준으로 한다.</p>
+</section></main></div><footer>ROS 2 Action Step-by-Step Tutorial · 교육용 독립 HTML</footer>
+<script>
+function copyCode(btn){const t=btn.closest('.code').querySelector('pre').innerText;navigator.clipboard.writeText(t).then(()=>{const old=btn.textContent;btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent=old,1500)}).catch(()=>{const r=document.createRange();r.selectNodeContents(btn.closest('.code').querySelector('pre'));const s=window.getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='선택됨: Ctrl+C';});}
+</script></body></html>
