@@ -45,5 +45,4 @@ The server sends feedback and the final result.
 - my_robot_action/src/count_until_client.cpp
 - Each package contains CMakeLists.txt and package.xml.
 
-Upload the **contents** of this folder to the GitHub repository root.
-Do not upload the ZIP as a single file if you want GitHub to show the source tree.
+
